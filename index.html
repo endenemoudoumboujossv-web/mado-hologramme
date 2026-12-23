@@ -110,6 +110,7 @@ button{font:inherit;cursor:pointer}
 <header class="top"><div class="wordmark">MADO</div><div class="sub">STANDARD HOLOGRAPHIQUE DES APPELS</div></header>
 <main id="view"></main>
 <div style="text-align:center;margin-top:14px"><button id="pwaInstall" class="mini">Installer l'application</button></div>
+<div style="text-align:center;margin-top:10px"><button id="torchBtn" class="mini">Torche (flash)</button></div>
 </div>
 <script>
 (function(){
@@ -389,6 +390,23 @@ render();
     b.addEventListener('click', function(){
       if(dp){ dp.prompt(); dp=null; }
       else { alert("Pour installer MADO : sur Android, ouvre le menu du navigateur puis « Installer l'application » ou « Ajouter à l'écran d'accueil ». Sur iPhone, touche Partager puis « Sur l'écran d'accueil »."); }
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  var ts=null, ton=false;
+  window.addEventListener('load', function(){
+    var b=document.getElementById('torchBtn'); if(!b) return;
+    b.addEventListener('click', function(){
+      if(ton){ try{ if(ts) ts.getTracks().forEach(function(t){t.stop();}); }catch(e){} ts=null; ton=false; b.textContent='Torche (flash)'; return; }
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert("Le flash n'est pas accessible sur ce navigateur."); return; }
+      navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}}).then(function(st){
+        ts=st; var tr=st.getVideoTracks()[0]; var cap={}; try{cap=tr.getCapabilities?tr.getCapabilities():{};}catch(e){}
+        if(!cap.torch){ try{ st.getTracks().forEach(function(t){t.stop();}); }catch(e){} ts=null; alert("Ce téléphone ou ce navigateur ne permet pas d'allumer le flash depuis le web. Sur Android avec Chrome et la caméra arrière, ça marche souvent."); return; }
+        return tr.applyConstraints({advanced:[{torch:true}]}).then(function(){ ton=true; b.textContent='Éteindre la torche'; });
+      }).catch(function(err){ alert('Torche impossible : ' + (err && err.message ? err.message : 'erreur inconnue')); });
     });
   });
 })();
